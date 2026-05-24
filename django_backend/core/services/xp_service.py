@@ -118,6 +118,10 @@ def _compute_login_streak(user) -> int:
     return streak
 
 
+def get_login_streak(user) -> int:
+    return _compute_login_streak(user)
+
+
 def _has_perfect_quiz(user) -> bool:
     return XPEvent.objects.filter(user=user, action_name="quiz_perfect").exists()
 

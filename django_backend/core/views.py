@@ -38,7 +38,7 @@ from .services import (
     YouTubeLookupError,
     get_next_level_threshold,
 )
-from .services.xp_service import award_xp
+from .services.xp_service import award_xp, get_login_streak
 
 
 def _is_truthy(value):
@@ -204,6 +204,7 @@ class XPStatusView(APIView):
 
     def get(self, request):
         profile, _ = UserProfile.objects.get_or_create(user=request.user)
+        login_streak = get_login_streak(request.user)
         earned_rows = (
             UserAchievement.objects.filter(user=request.user)
             .order_by("earned_at")
@@ -217,6 +218,7 @@ class XPStatusView(APIView):
                 "active_theme": profile.active_theme,
                 "active_avatar": profile.active_avatar,
                 "active_accent_color": profile.active_achievement_accent_color,
+                "login_streak": login_streak,
                 "earned_achievements": [
                     {
                         "key": row.achievement_key,

@@ -1951,23 +1951,27 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
                     : (value) => setState(() => _selectedAnswer = value),
               ),
             ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: ElevatedButton(
-                    onPressed: (_isSubmittingAnswer || _quizCompleted)
-                      ? null
-                      : _submitCurrentAnswer,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.frostBlue,
-                      foregroundColor: AppColors.oxfordBlue,
+            if (_lastAttempt == null) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: (_isSubmittingAnswer || _quizCompleted)
+                          ? null
+                          : _submitCurrentAnswer,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.frostBlue,
+                        foregroundColor: AppColors.oxfordBlue,
+                      ),
+                      child: Text(
+                        _isSubmittingAnswer ? 'Submitting...' : 'Submit Answer',
+                      ),
                     ),
-                    child: Text(_isSubmittingAnswer ? 'Submitting...' : 'Submit Answer'),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
+            ],
             if (_lastAttempt != null) ...[
               const SizedBox(height: 12),
               Container(

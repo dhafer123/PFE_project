@@ -175,6 +175,7 @@ class _CustomizationScreenState extends State<CustomizationScreen> {
         _profile = XpProfileStatus(
           totalXp: profile.totalXp,
           level: profile.level,
+          loginStreak: profile.loginStreak,
           activeThemeKey: themeKey,
           activeAvatarKey: profile.activeAvatarKey,
           activeAccentHex: profile.activeAccentHex,
@@ -215,6 +216,7 @@ class _CustomizationScreenState extends State<CustomizationScreen> {
         _profile = XpProfileStatus(
           totalXp: profile.totalXp,
           level: profile.level,
+          loginStreak: profile.loginStreak,
           activeThemeKey: profile.activeThemeKey,
           activeAvatarKey: avatarKey,
           activeAccentHex: profile.activeAccentHex,

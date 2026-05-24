@@ -38,6 +38,7 @@ class _HomeScreenState extends State<HomeScreen> {
   List<String> _topicSuggestions = [];
   List<String> _allTopics = [];
   String? _activeAvatarKey;
+  int _loginStreak = 0;
   final Map<int, int> _progressByContentId = {};
 
   @override
@@ -64,8 +65,8 @@ class _HomeScreenState extends State<HomeScreen> {
       final preferredTopics = user.preferredTopics;
       final preferredDifficulty = _selectedDifficulty ?? user.preferredLevel;
 
-      await _syncThemeFromXpStatus(apiClient);
       await _runDailyLoginXp(apiClient);
+      await _syncThemeFromXpStatus(apiClient);
       await _loadTopicSuggestions(apiClient, preferredTopic: preferredTopic);
 
       // Existing users or onboarded new users: personalized recommendations.
@@ -383,7 +384,10 @@ class _HomeScreenState extends State<HomeScreen> {
             hasEarnedAchievements: profile.earnedAchievements.isNotEmpty,
           );
 
-      setState(() => _activeAvatarKey = profile.activeAvatarKey);
+      setState(() {
+        _activeAvatarKey = profile.activeAvatarKey;
+        _loginStreak = profile.loginStreak;
+      });
     } catch (_) {
       // Keep recommendation flow resilient if XP status is unavailable.
     }
@@ -426,6 +430,8 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final palette = context.appPalette;
+    final loginStreak = _loginStreak;
+    final streakLabel = loginStreak == 1 ? 'day streak' : 'days streak';
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -515,6 +521,13 @@ class _HomeScreenState extends State<HomeScreen> {
                             Icons.bolt_rounded,
                             '${_currentUser?.totalInteractions ?? 0}',
                             'interactions',
+                          ),
+                          const SizedBox(height: 6),
+                          _buildStatPill(
+                            Icons.local_fire_department_rounded,
+                            '$loginStreak',
+                            streakLabel,
+                            highlightColor: const Color(0xFFFF5252),
                           ),
                           const SizedBox(height: 6),
                           _buildStatPill(
@@ -765,34 +778,60 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildStatPill(IconData icon, String value, String label) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 14, color: AppColors.frostBlue.withValues(alpha: 0.7)),
-        const SizedBox(width: 4),
-        RichText(
-          text: TextSpan(
-            children: [
-              TextSpan(
-                text: value,
-                style: const TextStyle(
-                  color: AppColors.moonlight,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
+  Widget _buildStatPill(
+    IconData icon,
+    String value,
+    String label, {
+    Color? highlightColor,
+  }) {
+    final accent = highlightColor ?? AppColors.frostBlue.withValues(alpha: 0.7);
+    final valueColor = highlightColor ?? AppColors.moonlight;
+    final labelColor = highlightColor != null
+        ? highlightColor.withValues(alpha: 0.85)
+        : AppColors.frostBlue.withValues(alpha: 0.7);
+
+    final decoration = highlightColor != null
+        ? BoxDecoration(
+            color: highlightColor.withValues(alpha: 0.15),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: highlightColor.withValues(alpha: 0.55)),
+          )
+        : null;
+
+    return Container(
+      padding: highlightColor != null
+          ? const EdgeInsets.symmetric(horizontal: 10, vertical: 4)
+          : EdgeInsets.zero,
+      decoration: decoration,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: accent),
+          const SizedBox(width: 4),
+          RichText(
+            text: TextSpan(
+              children: [
+                TextSpan(
+                  text: value,
+                  style: TextStyle(
+                    color: valueColor,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              TextSpan(
-                text: ' $label',
-                style: TextStyle(
-                  color: AppColors.frostBlue.withValues(alpha: 0.7),
-                  fontSize: 11,
+                TextSpan(
+                  text: ' $label',
+                  style: TextStyle(
+                    color: labelColor,
+                    fontSize: 11,
+                    fontWeight: highlightColor != null ? FontWeight.w600 : null,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 

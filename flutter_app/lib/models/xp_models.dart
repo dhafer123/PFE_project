@@ -120,6 +120,7 @@ class XpEarnedAchievement {
 class XpProfileStatus {
   final int totalXp;
   final int level;
+  final int loginStreak;
   final String activeThemeKey;
   final String activeAvatarKey;
   final String activeAccentHex;
@@ -129,6 +130,7 @@ class XpProfileStatus {
   const XpProfileStatus({
     required this.totalXp,
     required this.level,
+    required this.loginStreak,
     required this.activeThemeKey,
     required this.activeAvatarKey,
     required this.activeAccentHex,
@@ -142,6 +144,7 @@ class XpProfileStatus {
     return XpProfileStatus(
       totalXp: _asInt(json['total_xp']),
       level: _asInt(json['level']),
+      loginStreak: _asInt(json['login_streak']),
       activeThemeKey: (json['active_theme'] ?? '').toString(),
       activeAvatarKey: (json['active_avatar'] ?? '').toString(),
       activeAccentHex: (json['active_accent_color'] ?? '').toString(),
@@ -157,6 +160,7 @@ class XpProfileStatus {
   Map<String, dynamic> toJson() => {
     'total_xp': totalXp,
     'level': level,
+    'login_streak': loginStreak,
     'active_theme': activeThemeKey,
     'active_avatar': activeAvatarKey,
     'active_accent_color': activeAccentHex,
