@@ -1,13 +1,13 @@
 """
-Generate course content and quizzes using Groq Chat Completions, then upsert
+Generate course content and quizzes using NVIDIA Chat Completions, then upsert
 into Content and Question models.
 
 Example:
-  python manage.py generate_course_with_groq --topic "Python Basics"
+  python manage.py generate_course_with_nvidia --topic "Python Basics"
 
 API key resolution order:
   1) --api-key argument
-  2) GROQ_API_KEY environment variable
+  2) NVIDIA_API_KEY environment variable
 """
 from __future__ import annotations
 
@@ -24,11 +24,10 @@ from django.db import transaction
 from core.models import Content, Question
 
 
-GROQ_CHAT_COMPLETIONS_URL = "https://api.groq.com/openai/v1/chat/completions"
-MODEL_FALLBACKS = [
-    "llama3-8b-8192",
-    "llama-3.1-8b-instant",
-]
+NVIDIA_CHAT_COMPLETIONS_URL = "https://integrate.api.nvidia.com/v1/chat/completions"
+DEFAULT_MODEL = "qwen/qwen3-next-80b-a3b-instruct"
+DEFAULT_TEMPERATURE = 0.2
+DEFAULT_TOP_P = 0.7
 
 
 def _extract_json_blob(text: str) -> str:
@@ -76,7 +75,7 @@ class CourseStats:
 
 
 class Command(BaseCommand):
-    help = "Generate a structured course + quizzes using Groq and save into DB"
+    help = "Generate a structured course + quizzes using NVIDIA and save into DB"
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -100,20 +99,20 @@ class Command(BaseCommand):
         parser.add_argument(
             "--model",
             type=str,
-            default="llama3-8b-8192",
-            help="Groq model name (default: llama3-8b-8192)",
+            default=DEFAULT_MODEL,
+            help=f"NVIDIA model id (default: {DEFAULT_MODEL})",
         )
         parser.add_argument(
             "--max-tokens",
             type=int,
             default=2200,
-            help="Max completion tokens for Groq response (default: 2200)",
+            help="Max completion tokens for NVIDIA response (default: 2200)",
         )
         parser.add_argument(
             "--api-key",
             type=str,
             default=None,
-            help="Groq API key. Prefer setting GROQ_API_KEY env var.",
+            help="NVIDIA API key. Prefer setting NVIDIA_API_KEY env var.",
         )
         parser.add_argument(
             "--dry-run",
@@ -129,15 +128,15 @@ class Command(BaseCommand):
         max_tokens = max(512, int(options["max_tokens"]))
         dry_run = bool(options["dry_run"])
 
-        api_key = options.get("api_key") or os.getenv("GROQ_API_KEY")
+        api_key = options.get("api_key") or os.getenv("NVIDIA_API_KEY")
         if not api_key:
             raise CommandError(
-                "Groq API key missing. Pass --api-key or set GROQ_API_KEY."
+                "NVIDIA API key missing. Pass --api-key or set NVIDIA_API_KEY."
             )
 
         self.stdout.write(
             self.style.NOTICE(
-                f"Generating course via Groq model={model}, topic='{topic}', "
+                f"Generating course via NVIDIA model={model}, topic='{topic}', "
                 f"lessons={lessons}, questions_per_lesson={questions_per_lesson}"
             )
         )
@@ -148,7 +147,7 @@ class Command(BaseCommand):
             questions_per_lesson,
             max_tokens=max_tokens,
         )
-        response_json = self._call_groq(api_key=api_key, model=model, payload=payload)
+        response_json = self._call_nvidia(api_key=api_key, model=model, payload=payload)
         course_data = self._validate_course_json(response_json, questions_per_lesson)
 
         if dry_run:
@@ -226,20 +225,19 @@ Return JSON with this schema exactly:
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt},
             ],
-            "response_format": {"type": "json_object"},
-            "temperature": 0.2,
+            "temperature": DEFAULT_TEMPERATURE,
+            "top_p": DEFAULT_TOP_P,
             "max_tokens": max_tokens,
         }
 
-    def _call_groq(self, api_key: str, model: str, payload: dict[str, Any]) -> dict[str, Any]:
+    def _call_nvidia(self, api_key: str, model: str, payload: dict[str, Any]) -> dict[str, Any]:
         req_body = {"model": model, **payload}
         headers = {
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
         }
-        active_model = model
         resp = requests.post(
-            GROQ_CHAT_COMPLETIONS_URL,
+            NVIDIA_CHAT_COMPLETIONS_URL,
             json=req_body,
             headers=headers,
             timeout=90,
@@ -247,49 +245,19 @@ Return JSON with this schema exactly:
 
         if resp.status_code >= 400:
             detail = ""
-            code = ""
             try:
-                err_obj = resp.json().get("error", {})
-                detail = str(err_obj.get("message", ""))
-                code = str(err_obj.get("code", ""))
+                detail = resp.json().get("error", {}).get("message", resp.text)
             except Exception:
                 detail = resp.text[:300]
-
-            if code == "model_decommissioned" and model in MODEL_FALLBACKS:
-                for candidate in MODEL_FALLBACKS:
-                    if candidate == model:
-                        continue
-                    retry_body = {**req_body, "model": candidate}
-                    retry_resp = requests.post(
-                        GROQ_CHAT_COMPLETIONS_URL,
-                        json=retry_body,
-                        headers=headers,
-                        timeout=90,
-                    )
-                    if retry_resp.status_code < 400:
-                        resp = retry_resp
-                        active_model = candidate
-                        self.stdout.write(
-                            self.style.WARNING(
-                                f"Model '{model}' is unavailable. Switched to '{candidate}'."
-                            )
-                        )
-                        break
-
-            if resp.status_code >= 400:
-                raise CommandError(
-                    f"Groq API call failed ({resp.status_code}): {detail or resp.text[:300]}"
-                )
-
-        # Keep command output explicit about the model that produced content.
-        if active_model != model:
-            self.stdout.write(self.style.NOTICE(f"Using model: {active_model}"))
+            raise CommandError(
+                f"NVIDIA API call failed ({resp.status_code}): {detail or resp.text[:300]}"
+            )
 
         data = resp.json()
         try:
             content = data["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError) as exc:
-            raise CommandError(f"Unexpected Groq response shape: {exc}")
+            raise CommandError(f"Unexpected NVIDIA response shape: {exc}")
 
         try:
             blob = _extract_json_blob(content)

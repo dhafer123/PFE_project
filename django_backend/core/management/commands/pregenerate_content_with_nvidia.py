@@ -2,13 +2,12 @@
 Pre-generate rich course body + quizzes for an existing Content row.
 
 Examples:
-    python manage.py pregenerate_content_with_groq --title "Python Basics"
-    python manage.py pregenerate_content_with_groq --content-id 1 --quiz-count 3
+    python manage.py pregenerate_content_with_nvidia --title "Python Basics"
+    python manage.py pregenerate_content_with_nvidia --content-id 1 --quiz-count 3
 
 API key resolution order:
     1) --api-key
     2) NVIDIA_API_KEY env var
-    3) GROQ_API_KEY env var (backward-compatible fallback)
 """
 
 from __future__ import annotations
@@ -162,11 +161,7 @@ class Command(BaseCommand):
         top_p = min(1.0, max(0.0, float(options["top_p"])))
         dry_run = bool(options["dry_run"])
 
-        api_key = (
-            options.get("api_key")
-            or os.getenv("NVIDIA_API_KEY")
-            or os.getenv("GROQ_API_KEY")
-        )
+        api_key = options.get("api_key") or os.getenv("NVIDIA_API_KEY")
         if not api_key:
             raise CommandError("Missing API key. Use --api-key or NVIDIA_API_KEY.")
 

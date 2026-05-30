@@ -29,7 +29,7 @@ def main() -> None:
         for attempt in range(1, 4):
             try:
                 call_command(
-                    "pregenerate_content_with_groq",
+                    "pregenerate_content_with_nvidia",
                     content_id=content_id,
                     quiz_count=3,
                     api_key=api_key,

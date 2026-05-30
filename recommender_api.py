@@ -414,6 +414,8 @@ class RecommenderSystem:
             confusion_matrix,
             f1_score,
             log_loss,
+            mean_absolute_error,
+            mean_squared_error,
             precision_score,
             recall_score,
             roc_auc_score,
@@ -507,6 +509,8 @@ class RecommenderSystem:
         y_true = y_te.astype(int).values
         y_pred = (proba >= 0.5).astype(int)
         tn, fp, fn, tp = confusion_matrix(y_true, y_pred, labels=[0, 1]).ravel()
+        mae = float(mean_absolute_error(y_true, proba))
+        rmse = float(np.sqrt(mean_squared_error(y_true, proba)))
         self.engagement_test_metrics = {
             "n_train": int(len(X_tr)),
             "n_test": int(len(X_te)),
@@ -519,6 +523,8 @@ class RecommenderSystem:
             "f1@0.5": float(f1_score(y_true, y_pred, zero_division=0)),
             "log_loss": float(log_loss(y_true, proba, labels=[0, 1])),
             "brier": float(brier_score_loss(y_true, proba)),
+            "mae": mae,
+            "rmse": rmse,
             "confusion_matrix@0.5": {
                 "tp": int(tp),
                 "fp": int(fp),

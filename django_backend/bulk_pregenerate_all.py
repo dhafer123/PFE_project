@@ -22,7 +22,7 @@ def main() -> None:
         print(f"[{idx}/{total}] generating id={content_id}")
         try:
             call_command(
-                "pregenerate_content_with_groq",
+                "pregenerate_content_with_nvidia",
                 content_id=content_id,
                 quiz_count=3,
                 api_key=api_key,
