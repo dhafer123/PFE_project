@@ -966,7 +966,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
               const SizedBox(height: 14),
-              // Bottom row: difficulty pill + duration + match score
+              // Bottom row: difficulty pill + duration
               Row(
                 children: [
                   Container(
@@ -1028,43 +1028,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   valueColor: AlwaysStoppedAnimation<Color>(scheme.primary),
                 ),
               ),
-              const SizedBox(height: 6),
-              // Score sub-metrics in a compact row
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  _scoreMetric('TF-IDF', rec.similarityScore),
-                  _scoreMetric('Engagement', rec.engagementProbability),
-                  _scoreMetric('Match', rec.difficultyMatch),
-                ],
-              ),
             ],
           ),
         ),
       ),
-    );
-  }
-
-  Widget _scoreMetric(String label, double value) {
-    return Column(
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            color: AppColors.frostBlue.withValues(alpha: 0.7),
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          '${(value * 100).toStringAsFixed(0)}%',
-          style: const TextStyle(
-            fontWeight: FontWeight.w600,
-            fontSize: 13,
-            color: AppColors.moonlight,
-          ),
-        ),
-      ],
     );
   }
 
